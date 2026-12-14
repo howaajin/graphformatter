@@ -183,10 +183,10 @@ bool FFormatterNode::AnySuccessorPathDepthEqu0() const
     return false;
 }
 
-float FFormatterNode::GetLinkedPositionToNode(const FFormatterNode* Node, EEdGraphPinDirection Direction, bool IsHorizontalDirection)
+double FFormatterNode::GetLinkedPositionToNode(const FFormatterNode* Node, EEdGraphPinDirection Direction, bool IsHorizontalDirection)
 {
     auto& Edges = Direction == EGPD_Input ? InEdges : OutEdges;
-    float MedianPosition = 0.0f;
+    double MedianPosition = 0.0f;
     int32 Count = 0;
     for (auto Edge : Edges)
     {
@@ -611,10 +611,10 @@ FFormatterNode* FConnectedGraph::FindMaxInOutWeightDiffNode() const
         return Sum;
     };
     FFormatterNode* Result = nullptr;
-    int32 MaxWeight = -INT32_MAX;
+    double MaxWeight = DBL_MIN;
     for (const auto Node : Nodes)
     {
-        const int32 Diff = EdgesWeightSum(Node->OutEdges) - EdgesWeightSum(Node->InEdges);
+        double Diff = EdgesWeightSum(Node->OutEdges) - EdgesWeightSum(Node->InEdges);
         if (Diff > MaxWeight)
         {
             MaxWeight = Diff;
@@ -716,7 +716,7 @@ void FFormatterGraph::SetPosition(const FVector2D& Position)
     OffsetBy(Offset);
 }
 
-void FFormatterGraph::SetBorder(float Left, float Top, float Right, float Bottom)
+void FFormatterGraph::SetBorder(double Left, double Top, double Right, double Bottom)
 {
     this->Border = FBox2D(FVector2D(Left, Top), FVector2D(Right, Bottom));
 }

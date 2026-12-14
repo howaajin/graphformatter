@@ -89,7 +89,7 @@ void FFastAndSimplePositioningStrategy::DoVerticalAlignment()
     int32 LayerEnd = IsUpperDirection ? LayeredNodes.Num() : -1;
     for (int32 i = LayerStart; i != LayerEnd; i += LayerStep)
     {
-        float Weight = 0.0f;
+        double Weight = 0.0f;
         int32 Guide = IsLeftDirection ? -1 : INT_MAX;
         int32 Step = IsLeftDirection ? 1 : -1;
         int32 Start = IsLeftDirection ? 0 : LayeredNodes[i].Num() - 1;
@@ -108,8 +108,8 @@ void FFastAndSimplePositioningStrategy::DoVerticalAlignment()
                     {
                         auto& MedianNode = Adjacencies[m];
                         bool IsMarked = ConflictMarks.Contains(MedianNode) && ConflictMarks[MedianNode] == Node;
-                        float MaxWeight = MedianNode->GetMaxWeight(IsUpperDirection ? EGPD_Output : EGPD_Input);
-                        float LinkWeight = Node->GetMaxWeightToNode(MedianNode, IsUpperDirection ? EGPD_Input : EGPD_Output);
+                        double MaxWeight = MedianNode->GetMaxWeight(IsUpperDirection ? EGPD_Output : EGPD_Input);
+                        double LinkWeight = Node->GetMaxWeightToNode(MedianNode, IsUpperDirection ? EGPD_Input : EGPD_Output);
                         const auto MedianNodePos = PosMap[MedianNode];
                         bool IsGuideAccepted = IsLeftDirection ? MedianNodePos > Guide : MedianNodePos < Guide;
                         if (!IsMarked)
@@ -173,7 +173,7 @@ void FFastAndSimplePositioningStrategy::DoHorizontalCompaction()
         for (auto Node : Layer)
         {
             auto& RootNode = RootMap[Node];
-            const float Shift = ShiftMap[SinkMap[RootNode]];
+            auto Shift = ShiftMap[SinkMap[RootNode]];
             if ((IsLeftDirection && Shift < FLT_MAX) || (!IsLeftDirection && Shift > -FLT_MAX))
             {
                 (*XMap)[Node] = (*XMap)[Node] + Shift;
@@ -202,8 +202,8 @@ void FFastAndSimplePositioningStrategy::PlaceBlock(FFormatterNode* BlockRoot)
             const auto Adjacency = IsLeftDirection ? PredecessorMap[Node] : SuccessorMap[Node];
             if (Adjacency != nullptr)
             {
-                float AdjacencyHeight, NodeHeight;
-                float Spacing;
+                double AdjacencyHeight, NodeHeight;
+                double Spacing;
                 if (IsHorizontalDirection)
                 {
                     AdjacencyHeight = Adjacency->Size.Y;
@@ -233,17 +233,17 @@ void FFastAndSimplePositioningStrategy::PlaceBlock(FFormatterNode* BlockRoot)
                 }
                 if (SinkMap[BlockRoot] != SinkMap[PrevBlockRoot])
                 {
-                    float LeftShift = (*XMap)[BlockRoot] - (*XMap)[PrevBlockRoot] + InnerShiftMap[Node] - InnerShiftMap[Adjacency] - AdjacencyHeight - Spacing;
-                    float RightShift = (*XMap)[BlockRoot] - (*XMap)[PrevBlockRoot] - InnerShiftMap[Node] + InnerShiftMap[Adjacency] + NodeHeight + Spacing;
-                    float Shift = IsLeftDirection ? FMath::Min(ShiftMap[SinkMap[PrevBlockRoot]], LeftShift) : FMath::Max(ShiftMap[SinkMap[PrevBlockRoot]], RightShift);
+                    double LeftShift = (*XMap)[BlockRoot] - (*XMap)[PrevBlockRoot] + InnerShiftMap[Node] - InnerShiftMap[Adjacency] - AdjacencyHeight - Spacing;
+                    double RightShift = (*XMap)[BlockRoot] - (*XMap)[PrevBlockRoot] - InnerShiftMap[Node] + InnerShiftMap[Adjacency] + NodeHeight + Spacing;
+                    double Shift = IsLeftDirection ? FMath::Min(ShiftMap[SinkMap[PrevBlockRoot]], LeftShift) : FMath::Max(ShiftMap[SinkMap[PrevBlockRoot]], RightShift);
                     ShiftMap[SinkMap[PrevBlockRoot]] = Shift;
                 }
                 else
                 {
-                    float LeftShift = InnerShiftMap[Adjacency] + AdjacencyHeight - InnerShiftMap[Node] + Spacing;
-                    float RightShift = -NodeHeight - Spacing + InnerShiftMap[Adjacency] - InnerShiftMap[Node];
-                    float Shift = IsLeftDirection ? LeftShift : RightShift;
-                    float Position = (*XMap)[PrevBlockRoot] + Shift;
+                    double LeftShift = InnerShiftMap[Adjacency] + AdjacencyHeight - InnerShiftMap[Node] + Spacing;
+                    double RightShift = -NodeHeight - Spacing + InnerShiftMap[Adjacency] - InnerShiftMap[Node];
+                    double Shift = IsLeftDirection ? LeftShift : RightShift;
+                    double Position = (*XMap)[PrevBlockRoot] + Shift;
                     if (Initial)
                     {
                         (*XMap)[BlockRoot] = Position;
@@ -273,15 +273,15 @@ void FFastAndSimplePositioningStrategy::CalculateInnerShift()
             if (RootMap[Node] == Node)
             {
                 InnerShiftMap.Add(Node, 0);
-                float Left = 0, Right = IsHorizontalDirection ? Node->Size.Y : Node->Size.X;
+                double Left = 0, Right = IsHorizontalDirection ? Node->Size.Y : Node->Size.X;
                 auto RootNode = Node;
                 auto UpperNode = Node;
                 auto LowerNode = AlignMap[RootNode];
                 while (true)
                 {
-                    const float UpperPosition = UpperNode->GetLinkedPositionToNode(LowerNode, IsUpperDirection ? EGPD_Output : EGPD_Input, IsHorizontalDirection);
-                    const float LowerPosition = LowerNode->GetLinkedPositionToNode(UpperNode, IsUpperDirection ? EGPD_Input : EGPD_Output, IsHorizontalDirection);
-                    const float Shift = InnerShiftMap[UpperNode] + UpperPosition - LowerPosition;
+                    const double UpperPosition = UpperNode->GetLinkedPositionToNode(LowerNode, IsUpperDirection ? EGPD_Output : EGPD_Input, IsHorizontalDirection);
+                    const double LowerPosition = LowerNode->GetLinkedPositionToNode(UpperNode, IsUpperDirection ? EGPD_Input : EGPD_Output, IsHorizontalDirection);
+                    const double Shift = InnerShiftMap[UpperNode] + UpperPosition - LowerPosition;
                     InnerShiftMap.FindOrAdd(LowerNode) = Shift;
                     Left = FMath::Min(Left, Shift);
                     Right = FMath::Max(Right, Shift + (IsHorizontalDirection ? LowerNode->Size.Y : LowerNode->Size.X));
@@ -332,15 +332,15 @@ void FFastAndSimplePositioningStrategy::Sweep()
 
 void FFastAndSimplePositioningStrategy::Combine()
 {
-    TArray<TMap<FFormatterNode*, float>> Layouts = {UpperLeftPositionMap, UpperRightPositionMap, LowerLeftPositionMap, LowerRightPositionMap};
-    TArray<TTuple<float, float>> Bounds;
+    TArray<TMap<FFormatterNode*, double>> Layouts = {UpperLeftPositionMap, UpperRightPositionMap, LowerLeftPositionMap, LowerRightPositionMap};
+    TArray<TTuple<double, double>> Bounds;
     Bounds.SetNumUninitialized(Layouts.Num());
     int32 MinWidthIndex = -1;
-    float MinWidth = FLT_MAX;
+    double MinWidth = DBL_MAX;
     for (int32 i = 0; i < Layouts.Num(); i++)
     {
         auto& Layout = Layouts[i];
-        float LeftMost = FLT_MAX, RightMost = -FLT_MAX;
+        double LeftMost = FLT_MAX, RightMost = -FLT_MAX;
         for (auto& Pair : Layout)
         {
             if (Pair.Value < LeftMost)
@@ -357,13 +357,13 @@ void FFastAndSimplePositioningStrategy::Combine()
             MinWidth = RightMost - LeftMost;
             MinWidthIndex = i;
         }
-        Bounds[i] = TTuple<float, float>(LeftMost, RightMost);
+        Bounds[i] = TTuple<double, double>(LeftMost, RightMost);
     }
     for (int32 i = 0; i < Layouts.Num(); i++)
     {
         if (i != MinWidthIndex)
         {
-            float Offset = Bounds[MinWidthIndex].Get<0>() - Bounds[i].Get<0>();
+            double Offset = Bounds[MinWidthIndex].Get<0>() - Bounds[i].Get<0>();
             for (auto& Pair : Layouts[i])
             {
                 Pair.Value += Offset;
@@ -419,8 +419,8 @@ FFastAndSimplePositioningStrategy::FFastAndSimplePositioningStrategy(TArray<TArr
         auto& Layer = LayeredNodes[i];
         for (auto Node : Layer)
         {
-            float X, Y;
-            float *pX, *pY;
+            double X, Y;
+            double *pX, *pY;
             if (IsHorizontalDirection)
             {
                 pX = &X;

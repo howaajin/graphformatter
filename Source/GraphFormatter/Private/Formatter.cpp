@@ -284,16 +284,16 @@ static TSet<UEdGraphNode*> GetSelectedNodes(const SGraphEditor* GraphEditor)
 
 static bool IsNodeUnderRect(const TSharedRef<SGraphNode> InNodeWidget, const FSlateRect& Rect)
 {
-    const FVector2D NodePosition = Rect.GetTopLeft();
-    const FVector2D NodeSize = Rect.GetSize();
-    const FSlateRect CommentRect(NodePosition.X, NodePosition.Y, NodePosition.X + NodeSize.X, NodePosition.Y + NodeSize.Y);
+    const FVector2f NodePosition = Rect.GetTopLeft();
+    const FVector2f NodeSize = Rect.GetSize();
+    const FSlateRect CommentRect(NodePosition.X, NodePosition.Y, NodePosition.X +   NodeSize.X, NodePosition.Y + NodeSize.Y);
 
-    const FVector2D InNodePosition = InNodeWidget->GetPosition();
-    const FVector2D InNodeSize = InNodeWidget->GetDesiredSize();
+    const FVector2f InNodePosition = InNodeWidget->GetPosition2f();
+    const FVector2f InNodeSize = InNodeWidget->GetDesiredSize();
 
     const FSlateRect NodeGeometryGraphSpace(InNodePosition.X, InNodePosition.Y, InNodePosition.X + InNodeSize.X, InNodePosition.Y + InNodeSize.Y);
-    const FVector2D CommentRectSize = CommentRect.GetSize();
-    const FVector2D Center = NodeGeometryGraphSpace.GetCenter();
+    const FVector2f CommentRectSize = CommentRect.GetSize();
+    const FVector2f Center = NodeGeometryGraphSpace.GetCenter();
     return CommentRect.ContainsPoint(Center) && CommentRectSize.X > InNodeSize.X && CommentRectSize.Y > InNodeSize.Y;
 }
 

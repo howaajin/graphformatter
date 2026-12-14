@@ -28,10 +28,10 @@ static FBox2D PlaceNodeInLayer(TArray<FFormatterNode*>& Layer)
     return Bound;
 }
 
-static bool GetBarycenter(FFormatterNode* Node, EEdGraphPinDirection Direction, float& Barycenter)
+static bool GetBarycenter(FFormatterNode* Node, EEdGraphPinDirection Direction, double& Barycenter)
 {
-    float ToLayerYSum = 0.0f;
-    float SelfYSum = 0.0f;
+    double ToLayerYSum = 0.0;
+    double SelfYSum = 0.0;
     const auto& Edges = Direction == EGPD_Output ? Node->OutEdges : Node->InEdges;
     if (Edges.Num() == 0)
     {
@@ -45,13 +45,13 @@ static bool GetBarycenter(FFormatterNode* Node, EEdGraphPinDirection Direction, 
         ToLayerYSum += LinkedToPosition.Y;
         SelfYSum += Edge->From->NodeOffset.Y;
     }
-    const float ToAverage = ToLayerYSum / Edges.Num();
-    const float FromAverage = SelfYSum / Edges.Num();
+    const double ToAverage = ToLayerYSum / Edges.Num();
+    const double FromAverage = SelfYSum / Edges.Num();
     Barycenter = ToAverage - FromAverage;
     return true;
 }
 
-static bool GetClosestPositionToBarycenter(const TArray<FFormatterNode*>& Slots, int32 Previous, int32 Next, FFormatterNode* Node, float& Barycenter, float& Y)
+static bool GetClosestPositionToBarycenter(const TArray<FFormatterNode*>& Slots, int32 Previous, int32 Next, FFormatterNode* Node, double& Barycenter, double& Y)
 {
     const UFormatterSettings& Settings = *GetDefault<UFormatterSettings>();
     FFormatterNode* PreviousNode = nullptr;
@@ -68,7 +68,7 @@ static bool GetClosestPositionToBarycenter(const TArray<FFormatterNode*>& Slots,
     bool bDownFree = false;
     if (Next >= Slots.Num() || Slots[Next] == nullptr)
     {
-        bDownFree = true;
+        bDownFree = true;   
     }
     else
     {
@@ -81,29 +81,29 @@ static bool GetClosestPositionToBarycenter(const TArray<FFormatterNode*>& Slots,
     }
     if (bUpFree)
     {
-        const float MostDown = NextNode->GetPosition().Y - Node->Size.Y - Settings.VerticalSpacing;
+        const double MostDown = NextNode->GetPosition().Y - Node->Size.Y - Settings.VerticalSpacing;
         Y = FMath::Min(Barycenter, MostDown);
         return true;
     }
     if (bDownFree)
     {
-        const float MostUp = PreviousNode->GetPosition().Y + PreviousNode->Size.Y + Settings.VerticalSpacing;
+        const double MostUp = PreviousNode->GetPosition().Y + PreviousNode->Size.Y + Settings.VerticalSpacing;
         Y = FMath::Max(MostUp, Barycenter);
         return true;
     }
-    const float MostDown = NextNode->GetPosition().Y - Node->Size.Y - Settings.VerticalSpacing;
-    const float MostUp = PreviousNode->GetPosition().Y + PreviousNode->Size.Y + Settings.VerticalSpacing;
+    const double MostDown = NextNode->GetPosition().Y - Node->Size.Y - Settings.VerticalSpacing;
+    const double MostUp = PreviousNode->GetPosition().Y + PreviousNode->Size.Y + Settings.VerticalSpacing;
     if (MostDown < MostUp)
     {
         Y = MostUp - MostDown;
-        Barycenter = MostDown + Y / 2.0f;
+        Barycenter = MostDown + Y / 2.0;
         return false;
     }
     Y = FMath::Clamp(Barycenter, MostUp, MostDown);
     return true;
 }
 
-static void ShiftInLayer(TArray<FFormatterNode*> Slots, int32 Index, float Distance)
+static void ShiftInLayer(TArray<FFormatterNode*> Slots, int32 Index, double Distance)
 {
     for (int32 i = 0; i < Index; i++)
     {
@@ -156,7 +156,7 @@ static void PositioningSweep(TArray<TArray<FFormatterNode*>>& InLayeredNodes, EE
         FVector2D Position;
         for (auto Node : PriorityList)
         {
-            float Barycenter;
+            double Barycenter;
             const bool IsConnected = GetBarycenter(Node, Direction, Barycenter);
             if (IsConnected)
             {
@@ -169,14 +169,14 @@ static void PositioningSweep(TArray<TArray<FFormatterNode*>>& InLayeredNodes, EE
             const int32 Index = CurrentLayer.Find(Node);
             const int32 Previous = Index - 1;
             const int32 Next = Index + 1;
-            float OutY;
+            double OutY;
             if (GetClosestPositionToBarycenter(Slots, Previous, Next, Node, Barycenter, OutY))
             {
                 Position.Y = OutY;
             }
             else
             {
-                ShiftInLayer(Slots, Index, OutY / 2.0f);
+                ShiftInLayer(Slots, Index, OutY / 2.0);
                 Position.Y = Barycenter;
             }
             Slots[Index] = Node;

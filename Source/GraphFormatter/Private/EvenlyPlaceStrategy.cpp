@@ -63,7 +63,7 @@ FEvenlyPlaceStrategy::FEvenlyPlaceStrategy(TArray<TArray<FFormatterNode*>>& InLa
         StartPosition = FirstNode->GetPosition();
     }
 
-    float MaxHeight = 0;
+    double MaxHeight = 0;
     FBox2D PreBound(ForceInit);
     TArray<FBox2D> Bounds;
     for (auto& Layer : InLayeredNodes)
@@ -78,7 +78,7 @@ FEvenlyPlaceStrategy::FEvenlyPlaceStrategy(TArray<TArray<FFormatterNode*>>& InLa
         {
             TotalBound = PreBound;
         }
-        const float Height = PreBound.GetSize().Y;
+        const double Height = PreBound.GetSize().Y;
         if (Height > MaxHeight)
         {
             MaxHeight = Height;

@@ -130,7 +130,7 @@ public:
     int32 GetOutputPinIndex(FFormatterPin* OutputPin) const;
     TArray<FFormatterEdge*> GetEdgeLinkedToLayer(const TArray<FFormatterNode*>& Layer, EEdGraphPinDirection Direction) const;
     float CalcBarycenter(const TArray<FFormatterNode*>& Layer, EEdGraphPinDirection Direction) const;
-    float GetLinkedPositionToNode(const FFormatterNode* Node, EEdGraphPinDirection Direction, bool IsHorizontalDirection = true);
+    double GetLinkedPositionToNode(const FFormatterNode* Node, EEdGraphPinDirection Direction, bool IsHorizontalDirection = true);
     float GetMaxWeight(EEdGraphPinDirection Direction);
     float GetMaxWeightToNode(const FFormatterNode* Node, EEdGraphPinDirection Direction);
     int32 CalcPriority(EEdGraphPinDirection Direction) const;
@@ -183,7 +183,7 @@ public:
 
     FBox2D GetTotalBound() const { return TotalBound; }
 
-    void SetBorder(float Left, float Top, float Right, float Bottom);
+    void SetBorder(double Left, double Top, double Right, double Bottom);
     FBox2D GetBorder() const;
     void SetIsParameterGroup(bool InIsParameterGroup);
     bool GetIsParameterGroup() const;

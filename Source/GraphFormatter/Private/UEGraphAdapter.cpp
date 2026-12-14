@@ -57,7 +57,7 @@ FFormatterNode* UEGraphAdapter::CollapseCommentNode(UEdGraphNode* CommentNode, T
     if (NodesUnderComment.Num() > 0)
     {
         auto SubGraph = Build(NodesUnderComment, InIsVerticalLayout);
-        float BorderHeight = FFormatter::Instance().GetCommentNodeTitleHeight(CommentNode);
+        double BorderHeight = FFormatter::Instance().GetCommentNodeTitleHeight(CommentNode);
         const UFormatterSettings& Settings = *GetDefault<UFormatterSettings>();
         SubGraph->SetBorder(Settings.CommentBorder, BorderHeight + Settings.CommentBorder, Settings.CommentBorder, Settings.CommentBorder);
         Node->SetSubGraph(SubGraph);
