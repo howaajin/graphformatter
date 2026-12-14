@@ -11,7 +11,8 @@ namespace UnrealBuildTool.Rules
 	{
 		public GraphFormatter(ReadOnlyTargetRules Target) : base(Target)
 		{
-			PCHUsage = PCHUsageMode.Default;
+			PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+			IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
             PublicIncludePaths.Add(ModuleDirectory);
 
             PrivateDependencyModuleNames.AddRange(
