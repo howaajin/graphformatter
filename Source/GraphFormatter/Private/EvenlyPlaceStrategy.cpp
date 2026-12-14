@@ -45,9 +45,9 @@ FFormatterNode* FEvenlyPlaceStrategy::FindFirstNodeInLayeredList(TArray<TArray<F
 {
     for (const auto& Layer : InLayeredNodes)
     {
-        for (auto Node : Layer)
+        if (Layer.Num() > 0)
         {
-            return Node;
+            return Layer[0];
         }
     }
     return nullptr;
