@@ -14,6 +14,8 @@ class FSoundCueEditor;
 class FBehaviorTreeEditor;
 class UEdGraphNode_Comment;
 
+struct FZoomLevelsContainer;
+
 struct FFormatter
 {
     static FFormatter& Instance();
@@ -54,4 +56,10 @@ private:
     SGraphEditor* CurrentEditor = nullptr;
     SGraphPanel* CurrentPanel = nullptr;
     UEdGraph* CurrentGraph = nullptr;
+
+    mutable TSharedPtr<FZoomLevelsContainer, ESPMode::ThreadSafe> OriginalZoomLevels;
+    mutable FVector2D OriginalViewLocation = FVector2D::ZeroVector;
+    mutable float OriginalZoomAmount = 1.0f;
+    mutable FGuid OriginalBookmarkGuid;
+    mutable bool bZoomOverrideActive = false;
 };

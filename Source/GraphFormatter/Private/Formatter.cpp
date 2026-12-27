@@ -15,6 +15,9 @@
 #include "Math/Ray.h"
 #include "SGraphNodeComment.h"
 #include "SGraphPanel.h"
+#include "GraphEditor.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/ScopeExit.h"
 
 #if ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >=  6
 typedef FVector2f FCompatibleVector2;
@@ -34,6 +37,128 @@ static inline FCompatibleVector2 CompatibleVector2(FVector2D const& V)
 #include "PrivateAccessor.h"
 
 DECLARE_PRIVATE_MEMBER_ACCESSOR(FAccess_SGraphNodeResizable_UserSize, SGraphNodeResizable, FCompatibleDeprecateSlateVector2D, UserSize);
+
+class FFormatterFixedZoomLevels final : public FZoomLevelsContainer
+{
+public:
+    virtual float GetZoomAmount(int32 InZoomLevel) const override
+    {
+        return 1.0f;
+    }
+
+    virtual int32 GetNearestZoomLevel(float InZoomAmount) const override
+    {
+        return 0;
+    }
+
+    virtual FText GetZoomText(int32 InZoomLevel) const override
+    {
+        return FText::FromString(TEXT("1:1"));
+    }
+
+    virtual int32 GetNumZoomLevels() const override
+    {
+        return 1;
+    }
+
+    virtual int32 GetDefaultZoomLevel() const override
+    {
+        return 0;
+    }
+
+    virtual EGraphRenderingLOD::Type GetLOD(int32 InZoomLevel) const override
+    {
+        return EGraphRenderingLOD::DefaultDetail;
+    }
+};
+
+void FFormatter::SetZoomLevelTo11Scale() const
+{
+    if (!CurrentPanel || !CurrentEditor || bZoomOverrideActive)
+    {
+        return;
+    }
+
+    // Save the user's actual viewport settings.
+    CurrentEditor->GetViewLocation(
+        OriginalViewLocation,
+        OriginalZoomAmount
+    );
+
+    // Save the original zoom configuration and bookmark.
+    OriginalZoomLevels = CurrentPanel->GetZoomLevels();
+    OriginalBookmarkGuid = CurrentPanel->GetViewBookmarkId();
+
+    if (!OriginalZoomLevels.IsValid())
+    {
+        return;
+    }
+
+    bZoomOverrideActive = true;
+
+    // Install our temporary 1:1 zoom configuration.
+    CurrentPanel->SetZoomLevelsContainer(
+        MakeShared<FFormatterFixedZoomLevels, ESPMode::ThreadSafe>()
+    );
+
+    // Force the graph panel to use the only available zoom level.
+    CurrentPanel->SetZoomLevel(0);
+
+    // Refresh all graph node widgets.
+    const float ApplicationScale =
+        FSlateApplicationBase::Get().GetApplicationScale();
+
+    const auto Nodes = GetAllNodes();
+
+    for (UEdGraphNode* Node : Nodes)
+    {
+        SGraphNode* GraphNode = GetWidget(Node);
+
+        if (GraphNode)
+        {
+            GraphNode->SlatePrepass(ApplicationScale);
+        }
+    }
+
+    // Refresh the graph panel's layout using the same application scale.
+    CurrentPanel->SlatePrepass(ApplicationScale);
+
+    // Verify that the requested LOD was applied.
+    ensureMsgf(
+        CurrentPanel->GetCurrentLOD() ==
+            EGraphRenderingLOD::DefaultDetail,
+        TEXT("Graph Formatter: Failed to force DefaultDetail LOD.")
+    );
+}
+
+void FFormatter::RestoreZoomLevel() const
+{
+    if (!bZoomOverrideActive)
+    {
+        return;
+    }
+
+    // Restore the original zoom configuration FIRST. The saved zoom amount
+    // must be interpreted using the user's original zoom-level container.
+    if (CurrentPanel && OriginalZoomLevels.IsValid())
+    {
+        CurrentPanel->SetZoomLevelsContainer(OriginalZoomLevels);
+    }
+
+    // Restore the user's exact view location, zoom amount and bookmark.
+    if (CurrentEditor)
+    {
+        CurrentEditor->SetViewLocation(
+            OriginalViewLocation,
+            OriginalZoomAmount,
+            OriginalBookmarkGuid
+        );
+    }
+
+    OriginalZoomLevels.Reset();
+    OriginalBookmarkGuid.Invalidate();
+    bZoomOverrideActive = false;
+}
 
 #endif
 /** Hack end  */
@@ -228,15 +353,22 @@ bool FFormatter::PreCommand()
         return false;
     }
 
-    auto Nodes = GetAllNodes();
-    for (auto Node : Nodes)
+#ifdef GRAPH_FORMATTER_HACK
+    // Temporarily force 1:1 zoom and DefaultDetail LOD before measuring nodes.
+    SetZoomLevelTo11Scale();
+#else
+    // Keep the normal prepass when the zoom override is disabled.
+    const float ApplicationScale =
+        FSlateApplicationBase::Get().GetApplicationScale();
+
+    for (UEdGraphNode* Node : GetAllNodes())
     {
-        auto GraphNode = GetWidget(Node);
-        if (GraphNode != nullptr)
+        if (SGraphNode* GraphNode = GetWidget(Node))
         {
-            GraphNode->SlatePrepass(FSlateApplicationBase::Get().GetApplicationScale());
+            GraphNode->SlatePrepass(ApplicationScale);
         }
     }
+#endif
 
     const UFormatterSettings* Settings = GetDefault<UFormatterSettings>();
     FFormatterGraph::HorizontalSpacing = Settings->HorizontalSpacing;
@@ -473,6 +605,15 @@ void FFormatter::Format()
     {
         return;
     }
+
+#ifdef GRAPH_FORMATTER_HACK
+    // Guarantees restoration even if this function gains an early return later.
+    ON_SCOPE_EXIT
+    {
+        RestoreZoomLevel();
+    };
+#endif
+
     auto SelectedNodes = GetSelectedNodes(CurrentEditor);
     SelectedNodes = DoSelectionStrategy(CurrentGraph, SelectedNodes);
     for (const auto SelectedNode : SelectedNodes)
@@ -518,6 +659,15 @@ void FFormatter::PlaceBlock()
     {
         return;
     }
+
+#ifdef GRAPH_FORMATTER_HACK
+    // Guarantees restoration even if this function gains an early return later.
+    ON_SCOPE_EXIT
+    {
+        RestoreZoomLevel();
+    };
+#endif
+
     auto SelectedNodes = GetSelectedNodes(CurrentEditor);
     auto ConnectedNodesLeft = UEGraphAdapter::GetNodesConnected(SelectedNodes, EFormatterPinDirection::In);
     FVector2D ConnectCenter;
